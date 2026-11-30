@@ -1,0 +1,76 @@
+/*
+ * ADC channels for the four faders and the battery divider. Channels 0 and
+ * 1 (the button ladders) come from the board file; these five extend the
+ * same list, and firmware/src/board_io.c consumes ALL SEVEN BY INDEX via
+ * DT_PATH(zephyr_user). Reordering this list silently reassigns faders.
+ *
+ * Vendored from sp1-tape-looper firmware/app.overlay (MIT). The gain,
+ * reference and acquisition time must stay identical to the board file's
+ * channels 0-1: the button decode thresholds in board_io.c are calibrated
+ * raw values under exactly this configuration.
+ *
+ * TRS MIDI: data on the tip via uart1 (below); the ring's current source is
+ * P0.23, driven directly from firmware/src/midi_trs.c.
+ */
+
+/ {
+	/* USB MIDI 2 device, alongside the CDC console: a composite. Node
+	 * shape from ericlewis/sp1-midi app.overlay (MIT). One group is
+	 * enough; the surface is a single controller. */
+	usb_midi: usb_midi {
+		compatible = "zephyr,midi2-device";
+		status = "okay";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		label = "SP-1 Glide Strum";
+
+		midi_group@0 {
+			reg = <0 1>;
+			protocol = "midi1-up-to-128b";
+			label = "Controls";
+		};
+	};
+};
+
+/* ---- TRS MIDI out: two hardware UARTEs, driven directly, TX only ----
+ *
+ * TRS Type A, data on the TIP. The SP-1 wires TWO pins to the tip, P0.20
+ * and P0.17, each presumably through its own resistor ("paralleled" in the
+ * looper's notes on TimK's schematic), and the ring's current source is a
+ * PNP on P0.23. All three live in firmware/src/midi_trs.c, which programs
+ * UARTE1 (P0.20) and UARTE0 (P0.17) at register level and starts them in
+ * the same instant, so both tip pins carry one waveform.
+ *
+ * Why both pins (2026-11-06): with the ring source on, one pin was enough
+ * for the Midihub but not for the Tiliqua's H11L1 opto, which needs more
+ * current; a Pro-2 (5 V MIDI) lights the Tiliqua fine. feldd's notes
+ * foresaw it: "A second tip pin (P0.17, a parallel current copy) is only
+ * needed if one pin cannot drive the MIDI opto".
+ *
+ * Both UARTs are therefore DISABLED here, so no Zephyr driver owns them.
+ * uart0 is the Bluetooth module's UART and is already off in the board
+ * file; nothing in this firmware uses Bluetooth. */
+&uart1 {
+	status = "disabled";
+};
+
+&adc {
+	channel@2 { reg = <2>; zephyr,gain = "ADC_GAIN_1_6"; zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 20)>;
+		zephyr,input-positive = <NRF_SAADC_AIN3>; zephyr,resolution = <12>; };   /* Fader 1 P0.05 */
+	channel@3 { reg = <3>; zephyr,gain = "ADC_GAIN_1_6"; zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 20)>;
+		zephyr,input-positive = <NRF_SAADC_AIN6>; zephyr,resolution = <12>; };   /* Fader 2 P0.30 */
+	channel@4 { reg = <4>; zephyr,gain = "ADC_GAIN_1_6"; zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 20)>;
+		zephyr,input-positive = <NRF_SAADC_AIN2>; zephyr,resolution = <12>; };   /* Fader 3 P0.04 */
+	channel@5 { reg = <5>; zephyr,gain = "ADC_GAIN_1_6"; zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 20)>;
+		zephyr,input-positive = <NRF_SAADC_AIN7>; zephyr,resolution = <12>; };   /* Fader 4 P0.31 */
+	channel@6 { reg = <6>; zephyr,gain = "ADC_GAIN_1_6"; zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 20)>;
+		zephyr,input-positive = <NRF_SAADC_AIN4>; zephyr,resolution = <12>; };   /* Battery level P0.28 (divider, per SP-1-dev wiki) */
+};
+&zephyr_user {
+	io-channels = <&adc 0>, <&adc 1>, <&adc 2>, <&adc 3>, <&adc 4>, <&adc 5>, <&adc 6>;
+};
