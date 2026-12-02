@@ -1,5 +1,7 @@
 # Tendril
 
+Quick-reference one-sheet: <https://michaeltietjen.github.io/tendril/> (source: [docs/index.html](docs/index.html)).
+
 Custom firmware that turns a Teenage Engineering **SP-1** into a one-cable,
 computer-free companion for **SHRUB** (Xfer) running on an **M-VAVE FM-1**.
 It has three modes:
