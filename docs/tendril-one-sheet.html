@@ -67,6 +67,8 @@ ol li::marker{font-weight:700;color:var(--m)}
 .gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px 28px;margin-top:12px}
 .gl div{display:flex;gap:10px;align-items:baseline;font-size:15px}
 .gl .key{min-width:96px}
+.pages{min-width:520px}.pages th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:4px 8px 4px 0;border-bottom:1px solid var(--rule)}.pages td{padding:6px 8px 6px 0}.pages td:first-child{width:auto;font-weight:700}
+.scroll{overflow-x:auto}
 .foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:16px 32px;margin-top:20px;font-size:14px}
 .foot h3{margin-top:0}
 @media(max-width:900px){.modes{grid-template-columns:minmax(0,1fr)}}
@@ -141,9 +143,10 @@ ol li::marker{font-weight:700;color:var(--m)}
     <table class="map">
       <tr><td>T1 T2 T3 T4</td><td>Chords I ii iii IV</td></tr>
       <tr><td>RWD VOL– FWD</td><td>Chords V vi vii°</td></tr>
-      <tr><td>VOL+</td><td>Chord colour: triad → 7th → sus4 → add9</td></tr>
+      <tr><td>VOL+</td><td>Chord colour: triad → 7th → sus4 → add9 → open (wide, guitar-style)</td></tr>
       <tr><td>F2</td><td>Spread: strings over 1–4 octaves</td></tr>
       <tr><td>F3 / F4</td><td>Cutoff / resonance</td></tr>
+      <tr><td>•• + T2</td><td>Arpeggiator: hold a chord and it plays itself; F1 becomes its speed</td></tr>
     </table>
     <div class="watch">Silent? You must be holding a chord button, or have latch on (bottom side LED).</div>
   </div>
@@ -180,9 +183,18 @@ ol li::marker{font-weight:700;color:var(--m)}
     <div><span class="key">•• + VOL+/–</span>Key up / down a semitone (plays the new root)</div>
     <div><span class="key">•• + T4 / T1</span>Next / previous scale</div>
     <div><span class="key">•• + T3</span>Panic: all notes off</div>
-    <div><span class="key">•• + T2</span>LED brightness</div>
-    <div><span class="key">•• held alone</span>Shows scale on track LEDs, key on side LEDs; 4 s powers off</div>
+    <div><span class="key">•• + PLAY</span>Knobs page: Macros → Sound → FX → back</div>
+    <div><span class="key">•• + T2</span>Strum: arpeggiator off → up → down → up-down → random. Other modes: LED brightness</div>
+    <div><span class="key">•• held alone</span>Shows scale on track LEDs, key on side LEDs. Keep holding: from 2.5 s the track LEDs count down, and at 4 s it powers off (let go to cancel)</div>
   </div>
+  <h3 style="margin-top:28px">Knobs pages (•• + PLAY): the faders change job, the buttons don't</h3>
+  <div class="scroll"><table class="map pages">
+    <tr><th>Page</th><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr>
+    <tr><td>1 Macros</td><td>Macro 1</td><td>Macro 2</td><td>Macro 3</td><td>Macro 4</td></tr>
+    <tr><td>2 Sound</td><td>Wavetable A</td><td>Wavetable B</td><td>Reverb</td><td>Delay</td></tr>
+    <tr><td>3 FX</td><td>Echo amount</td><td>Echo time</td><td>LFO depth</td><td>LFO rate</td></tr>
+  </table></div>
+  <p class="note">Track LED 1, 2 or 3 pulses while a page is up. Echo repeats Strum, Gen and arp notes in time; the LFO wobbles cutoff around F3. All run at the tempo you tap in Gen (VOL+).</p>
   <div class="foot">
     <div><h3>Connect</h3>TRS-to-TRS stereo cable from the SP-1 jack to the FM-1's MIDI IN. MIDI channel 1; SHRUB on Omni. USB to a computer sends the same notes.</div>
     <div><h3>Scales (•• + T4)</h3>1 Major · 2 Minor · 3 Dorian · 4 Mixolydian · 5 Lydian · 6 Harmonic minor · 7 Major pentatonic · 8 Minor pentatonic. Starts in C major at power-on.</div>

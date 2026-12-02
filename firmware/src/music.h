@@ -22,6 +22,7 @@ enum {
     QUAL_SEVENTH,       /* 1-3-5-7        */
     QUAL_SUS4,          /* 1-4-5          */
     QUAL_ADD9,          /* 1-3-5-9        */
+    QUAL_OPEN,          /* 1-5-8-10: open, guitar-style voicing */
     QUAL_COUNT
 };
 

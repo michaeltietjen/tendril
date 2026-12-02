@@ -21,5 +21,8 @@ target_sources(app PRIVATE
   src/glide.c
   src/strum.c
   src/gen.c
+  src/fx.c
+  src/anim.c
+  src/arp.c
   src/companion.c
 )

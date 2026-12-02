@@ -19,10 +19,14 @@
 
 #define VOICES_MAX 8
 
-enum { OWN_NONE = 0, OWN_GLIDE, OWN_STRUM, OWN_GEN, OWN_PREVIEW };
+enum { OWN_NONE = 0, OWN_GLIDE, OWN_STRUM, OWN_GEN, OWN_PREVIEW, OWN_ARP, OWN_ECHO };
 
 /* Raw channel message out: status already includes the channel. */
 typedef void (*midi_out_fn)(uint8_t status, uint8_t d1, uint8_t d2, void *ctx);
+
+/* Optional observer of every note started (used by the MIDI echo). */
+typedef void (*voice_hook_fn)(void *hctx, uint8_t note, uint8_t vel,
+                              uint8_t owner, uint32_t now_ms);
 
 typedef struct {
     uint8_t  active;
@@ -40,6 +44,8 @@ typedef struct {
     uint32_t    seq;
     midi_out_fn out;
     void       *ctx;
+    voice_hook_fn hook;    /* may be NULL */
+    void       *hctx;
 } voices_t;
 
 void voices_init(voices_t *vs, uint8_t channel, uint8_t cap,
@@ -49,6 +55,15 @@ void voices_init(voices_t *vs, uint8_t channel, uint8_t cap,
  * then On). dur_ms == 0 means held until released. */
 void voices_on(voices_t *vs, uint8_t note, uint8_t vel, uint8_t owner,
                uint32_t now_ms, uint32_t dur_ms);
+
+/* Like voices_on, but never steals a note it doesn't own: when the table is
+ * full it may only replace the oldest note of the same owner, and otherwise
+ * drops the note. If the note is already sounding under another owner it is
+ * re-plucked in place (owner and timing kept), except glide and audition
+ * notes, which are left alone. Used for echo repeats, so echoes never cut a
+ * held note short. Returns true if anything was played. */
+bool voices_on_soft(voices_t *vs, uint8_t note, uint8_t vel, uint8_t owner,
+                    uint32_t now_ms, uint32_t dur_ms);
 
 /* Release one note (any owner). No-op if it is not sounding. */
 void voices_off(voices_t *vs, uint8_t note);

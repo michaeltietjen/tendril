@@ -415,14 +415,8 @@ bool board_io_function_held(void)
 
 void board_io_power_off(void)
 {
-	/* Shutdown sweep across both rows, then force every LED dark before
+	/* The caller has played its shutdown show. Force every LED dark before
 	 * SYSTEM_OFF latches the GPIO levels. */
-	for (int i = (int)NUM_LEDS - 1; i >= 0; i--) {
-		board_io_led_set(i, 0);
-		board_io_track_led_set(i, false);
-		board_io_feed_wdt();
-		k_msleep(80);
-	}
 	shutdown_leds();
 
 	/* Wait for the finger to leave the button, or the level-sense we are

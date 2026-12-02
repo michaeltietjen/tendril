@@ -48,6 +48,24 @@ void strum_rebuild(strum_t *s, int root_pc, int scale, int quality)
         if (top <= 127) {
             s->strings[s->n++] = (uint8_t)top;
         }
+        /* An open voicing spans more than an octave, so stacked octaves
+         * overlap: keep the harp strictly ascending, no doubled strings. */
+        for (int i = 1; i < s->n; i++) {
+            uint8_t v = s->strings[i];
+            int j = i - 1;
+            while (j >= 0 && s->strings[j] > v) {
+                s->strings[j + 1] = s->strings[j];
+                j--;
+            }
+            s->strings[j + 1] = v;
+        }
+        int w = 0;
+        for (int i = 0; i < s->n; i++) {
+            if (w == 0 || s->strings[i] != s->strings[w - 1]) {
+                s->strings[w++] = s->strings[i];
+            }
+        }
+        s->n = w;
     }
     strum_seed(s, s->pos);
 }

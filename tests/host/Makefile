@@ -13,10 +13,13 @@ SRC_midiq     := $(SRC)/midiq.c
 SRC_glide     := $(SRC)/glide.c $(SRC)/music.c $(SRC)/voices.c
 SRC_strum     := $(SRC)/strum.c $(SRC)/music.c $(SRC)/voices.c
 SRC_gen       := $(SRC)/gen.c $(SRC)/music.c $(SRC)/voices.c
+SRC_fx        := $(SRC)/fx.c $(SRC)/voices.c
+SRC_arp       := $(SRC)/arp.c $(SRC)/voices.c
+SRC_anim      := $(SRC)/anim.c
 SRC_companion := $(SRC)/companion.c $(SRC)/glide.c $(SRC)/strum.c $(SRC)/gen.c \
-                 $(SRC)/music.c $(SRC)/voices.c
+                 $(SRC)/fx.c $(SRC)/arp.c $(SRC)/music.c $(SRC)/voices.c
 
-TESTS := controls music voices midiq glide strum gen companion
+TESTS := controls music voices midiq glide strum gen fx arp anim companion
 
 .PHONY: all test clean
 all: test

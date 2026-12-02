@@ -83,6 +83,7 @@ int music_chord(int tonic, int scale, int degree, int quality, uint8_t *out)
         [QUAL_SEVENTH] = { 0, 2, 4, 6 },
         [QUAL_SUS4]    = { 0, 3, 4, -1 },
         [QUAL_ADD9]    = { 0, 2, 4, 8 },
+        [QUAL_OPEN]    = { 0, 4, 7, 9 },
     };
     int cs = music_chord_scale(scale);
     int n = 0;

@@ -69,8 +69,18 @@ static void test_zone_hysteresis(void)
     CHECK_EQ(music_zone(z, 45, 10, 40), 3);
 }
 
+static void test_open_chord(void)
+{
+    uint8_t n[MUSIC_MAX_CHORD];
+    CHECK_EQ(music_chord(60, SCALE_MAJOR, 0, QUAL_OPEN, n), 4);
+    CHECK_EQ(n[0], 60); CHECK_EQ(n[1], 67); CHECK_EQ(n[2], 72); CHECK_EQ(n[3], 76);
+    music_chord(60, SCALE_MAJOR, 5, QUAL_OPEN, n);              /* Am open: A E A C */
+    CHECK_EQ(n[0], 69); CHECK_EQ(n[1], 76); CHECK_EQ(n[2], 81); CHECK_EQ(n[3], 84);
+}
+
 int main(void)
 {
+    RUN(test_open_chord);
     RUN(test_degrees_major);
     RUN(test_pentatonic);
     RUN(test_clamped);

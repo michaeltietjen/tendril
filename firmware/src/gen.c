@@ -40,6 +40,8 @@ void gen_init(gen_t *g, uint32_t seed)
     g->ext_last_ms = 0;
     g->ext_seen    = false;
     g->ext_ticks   = 0;
+    g->beat_ticks  = 0;
+    g->beat_t0     = 0;
     g->chord_n     = 0;
     g->centre      = 0;
     g->filled      = 0;
@@ -68,6 +70,27 @@ uint32_t gen_step_ms(const gen_t *g)
 bool gen_ext_active(const gen_t *g, uint32_t now_ms)
 {
     return g->ext_seen && (uint32_t)(now_ms - g->ext_last_ms) < GEN_EXT_TIMEOUT_MS;
+}
+
+void gen_track_clock(gen_t *g, uint32_t now_ms)
+{
+    if (!gen_ext_active(g, now_ms)) {
+        g->beat_ticks = 0;          /* clock (re)appeared: start a fresh count */
+        g->beat_t0    = now_ms;
+    }
+    g->ext_seen    = true;
+    g->ext_last_ms = now_ms;
+    if (++g->beat_ticks >= 24) {
+        uint32_t beat = now_ms - g->beat_t0;   /* ms per quarter note */
+        if (beat > 0) {
+            uint32_t bpm = (60000u + beat / 2u) / beat;
+            if (bpm >= GEN_BPM_MIN && bpm <= GEN_BPM_MAX) {
+                g->bpm = (uint16_t)bpm;
+            }
+        }
+        g->beat_ticks = 0;
+        g->beat_t0    = now_ms;
+    }
 }
 
 void gen_start(gen_t *g, uint32_t now_ms)
@@ -287,16 +310,39 @@ static void play_chord(gen_t *g, voices_t *vs, int degree, int root_pc,
      * previous chord's centre (or C4 the first time) */
     int centre = g->centre ? g->centre : 60 + root_pc;
     int sum = 0;
-    for (int i = 0; i < n; i++) {
-        int t = tones[i];
-        while (t < centre - 6) {
-            t += 12;
+    if (quality == QUAL_OPEN) {
+        /* an open voicing keeps its shape: move it as a block, by octaves,
+         * until its middle sits nearest the centre */
+        int mid = 0;
+        for (int i = 0; i < n; i++) {
+            mid += tones[i];
         }
-        while (t > centre + 6) {
-            t -= 12;
+        mid /= (n ? n : 1);
+        int shift = 0;
+        while (mid + shift < centre - 6) {
+            shift += 12;
         }
-        out[m++] = (uint8_t)t;
-        sum += t;
+        while (mid + shift > centre + 6) {
+            shift -= 12;
+        }
+        for (int i = 0; i < n; i++) {
+            int t = tones[i] + shift;
+            t = t < 0 ? 0 : t > 127 ? 127 : t;
+            out[m++] = (uint8_t)t;
+            sum += t;
+        }
+    } else {
+        for (int i = 0; i < n; i++) {
+            int t = tones[i];
+            while (t < centre - 6) {
+                t += 12;
+            }
+            while (t > centre + 6) {
+                t -= 12;
+            }
+            out[m++] = (uint8_t)t;
+            sum += t;
+        }
     }
     /* follow the close voicing, but never wander far from middle C */
     centre = sum / (n ? n : 1);
@@ -413,8 +459,7 @@ void gen_ext_rt(gen_t *g, voices_t *vs, uint8_t rt, int root_pc, int scale,
 {
     switch (rt) {
     case 0xF8:
-        g->ext_seen    = true;
-        g->ext_last_ms = now_ms;
+        gen_track_clock(g, now_ms);
         if (!g->running) {
             return;
         }

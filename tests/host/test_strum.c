@@ -122,8 +122,25 @@ static void test_spread_change_does_not_pluck(void)
     CHECK_EQ(R.n, 0);
 }
 
+static void test_open_voicing_strings_ascend(void)
+{
+    setup();
+    for (int sp = 1; sp <= 4; sp++) {
+        S.spread_oct = (uint8_t)sp;
+        strum_chord_press(&S, &V, 0, 0, SCALE_MAJOR, QUAL_OPEN);   /* C open */
+        CHECK(S.n >= 4);
+        for (int i = 1; i < S.n; i++) CHECK(S.strings[i] > S.strings[i - 1]);
+    }
+    S.spread_oct = 1;
+    strum_rebuild(&S, 0, SCALE_MAJOR, QUAL_OPEN);
+    CHECK_EQ(S.n, 4);                           /* C3 G3 C4 E4: the top root is already there */
+    CHECK_EQ(S.strings[0], 48); CHECK_EQ(S.strings[1], 55);
+    CHECK_EQ(S.strings[2], 60); CHECK_EQ(S.strings[3], 64);
+}
+
 int main(void)
 {
+    RUN(test_open_voicing_strings_ascend);
     RUN(test_strings_layout);
     RUN(test_upstroke_ascending);
     RUN(test_downstroke_descending);

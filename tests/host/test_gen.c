@@ -162,6 +162,28 @@ static void test_chord_mode(void)
     CHECK_EQ(rec_hanging(&R), 0);
 }
 
+static void test_open_chords_keep_their_shape(void)
+{
+    setup(); uint32_t t = 0;
+    G.density = 127; G.range = 0;
+    gen_set_chord_mode(&G, &V, true);
+    for (int i = 0; i < 40; i++) {
+        gen_do_step(&G, &V, 0, SCALE_MAJOR, QUAL_OPEN, t);
+        if (G.chord_n == 4) {
+            int lo = 127, hi = 0;
+            for (int k = 0; k < 4; k++) {
+                for (int j = k + 1; j < 4; j++) CHECK(G.chord[k] != G.chord[j]);
+                if (G.chord[k] < lo) lo = G.chord[k];
+                if (G.chord[k] > hi) hi = G.chord[k];
+            }
+            CHECK(hi - lo > 12);               /* still open, not folded shut */
+        }
+        t += 150; voices_tick(&V, t);
+    }
+    gen_stop(&G, &V);
+    CHECK_EQ(rec_hanging(&R), 0);
+}
+
 static void test_internal_tempo(void)
 {
     setup();
@@ -210,6 +232,7 @@ static void test_tap_tempo(void)
 
 int main(void)
 {
+    RUN(test_open_chords_keep_their_shape);
     RUN(test_density_zero_is_silent);
     RUN(test_density_full_every_step);
     RUN(test_in_key_and_range);

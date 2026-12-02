@@ -5,10 +5,20 @@
 static void show_number(companion_t *c, int n, uint32_t now_ms)
 {
     if (n < 1) {
-        n = 1;
+        c->flash_mask  = 0;            /* "off": a short dark track row */
+        c->flash_until = now_ms + COMP_FLASH_MS / 2;
+        return;
     }
     c->flash_mask  = (uint8_t)((1u << ((n - 1) & 3)) | (n > 4 ? 0x80u : 0u));
     c->flash_until = now_ms + COMP_FLASH_MS;
+}
+
+/* every note any engine starts passes here: the echo decides if it repeats */
+static void echo_hook(void *hctx, uint8_t note, uint8_t vel, uint8_t owner,
+                      uint32_t now_ms)
+{
+    companion_t *c = (companion_t *)hctx;
+    echo_note(&c->fx, note, vel, owner, c->gen.bpm, now_ms);
 }
 
 void comp_init(companion_t *c, midi_out_fn out, void *ctx, uint32_t seed)
@@ -25,6 +35,11 @@ void comp_init(companion_t *c, midi_out_fn out, void *ctx, uint32_t seed)
     glide_init(&c->glide);
     strum_init(&c->strum);
     gen_init(&c->gen, seed);
+    fx_init(&c->fx);
+    arp_init(&c->arp, seed ^ 0x9E3779B9u);
+    c->page        = PAGE_MODE;
+    c->voices.hook = echo_hook;
+    c->voices.hctx = c;
     c->flash_until = 0;
     c->flash_mask  = 0;
 }
@@ -57,6 +72,7 @@ static void leave_mode(companion_t *c)
         voices_cc(&c->voices, COMP_CC_GLIDE, 0);   /* no swoops in other modes */
         break;
     case MODE_STRUM:
+        arp_stop(&c->arp, &c->voices);
         strum_silence(&c->strum, &c->voices);
         c->strum.degree = -1;
         c->strum.held   = false;
@@ -68,6 +84,7 @@ static void leave_mode(companion_t *c)
     default:
         break;
     }
+    echo_clear(&c->fx);             /* no stray repeats into the next mode */
     voices_all_off(&c->voices);     /* every note off + CC 123 */
 }
 
@@ -91,6 +108,9 @@ static void enter_mode(companion_t *c)
         strum_rebuild(&c->strum, c->root_pc, c->scale, c->quality);
         if (c->pos_known[0]) {
             strum_seed(&c->strum, c->pos[0]);
+            if (c->arp.pattern != ARP_OFF) {
+                arp_set_rate_pos(&c->arp, c->pos[0]);
+            }
         }
         break;
     case MODE_GEN:
@@ -116,6 +136,32 @@ void comp_set_mode(companion_t *c, int mode, uint32_t now_ms)
     enter_mode(c);
 }
 
+static void page_fader(companion_t *c, int fader, uint8_t pos)
+{
+    static const uint8_t MACRO_CC[4] = { 16, 17, 18, 19 };
+    static const uint8_t SOUND_CC[4] = { 20, 21, 91, 94 };
+
+    switch (c->page) {
+    case PAGE_MACROS:
+        voices_cc(&c->voices, MACRO_CC[fader], pos);
+        break;
+    case PAGE_SOUND:
+        voices_cc(&c->voices, SOUND_CC[fader], pos);
+        break;
+    case PAGE_FX:
+        switch (fader) {
+        case 0: c->fx.echo_amount = pos; break;
+        case 1: c->fx.echo_time = (uint8_t)((pos * ECHO_TIMES) / 128); break;
+        case 2: c->fx.lfo_depth = pos; break;
+        case 3: c->fx.lfo_rate = (uint8_t)((pos * LFO_RATES) / 128); break;
+        default: break;
+        }
+        break;
+    default:
+        break;
+    }
+}
+
 void comp_fader(companion_t *c, int fader, uint8_t pos, uint32_t now_ms)
 {
     if (fader < 0 || fader >= COMP_NUM_FADERS) {
@@ -123,6 +169,10 @@ void comp_fader(companion_t *c, int fader, uint8_t pos, uint32_t now_ms)
     }
     comp_position(c, fader, pos);
 
+    if (c->page != PAGE_MODE) {
+        page_fader(c, fader, pos);
+        return;
+    }
     if (c->mode == MODE_GEN) {
         gen_param(c, fader, pos);
         return;
@@ -131,6 +181,8 @@ void comp_fader(companion_t *c, int fader, uint8_t pos, uint32_t now_ms)
     case 0:
         if (c->mode == MODE_GLIDE) {
             glide_move(&c->glide, &c->voices, pos, c->root_pc, c->scale, now_ms);
+        } else if (c->arp.pattern != ARP_OFF) {
+            arp_set_rate_pos(&c->arp, pos);      /* arp on: F1 is its speed */
         } else {
             strum_move(&c->strum, &c->voices, pos, now_ms);
         }
@@ -143,7 +195,10 @@ void comp_fader(companion_t *c, int fader, uint8_t pos, uint32_t now_ms)
         }
         break;
     case 2:
-        voices_cc(&c->voices, COMP_CC_CUTOFF, pos);
+        lfo_set_centre(&c->fx, pos);             /* the LFO swings around it */
+        if (!lfo_on(&c->fx)) {
+            voices_cc(&c->voices, COMP_CC_CUTOFF, pos);
+        }
         break;
     case 3:
         voices_cc(&c->voices, COMP_CC_RES, pos);
@@ -203,8 +258,15 @@ static void button_strum(companion_t *c, int btn, bool pressed, uint32_t now_ms)
         if (pressed) {
             strum_chord_press(&c->strum, &c->voices, deg, c->root_pc, c->scale,
                               c->quality);
+            if (c->arp.pattern != ARP_OFF) {
+                arp_stop(&c->arp, &c->voices);
+                arp_start(&c->arp, now_ms);
+            }
         } else {
             strum_chord_release(&c->strum, &c->voices, deg);
+            if (c->strum.degree < 0) {
+                arp_stop(&c->arp, &c->voices);
+            }
         }
         return;
     }
@@ -213,6 +275,9 @@ static void button_strum(companion_t *c, int btn, bool pressed, uint32_t now_ms)
     }
     if (btn == BTN_PLAY) {
         strum_set_latch(&c->strum, &c->voices, !c->strum.latch);
+        if (c->strum.degree < 0) {
+            arp_stop(&c->arp, &c->voices);
+        }
     } else if (btn == BTN_VOLUP) {
         c->quality = (uint8_t)((c->quality + 1) % QUAL_COUNT);
         strum_rebuild(&c->strum, c->root_pc, c->scale, c->quality);
@@ -303,19 +368,53 @@ bool comp_func_combo(companion_t *c, int btn, uint32_t now_ms)
         settings_changed(c);
         audition_tonic(c, now_ms);
         return true;
+    case BTN_PLAY:
+        c->page = (uint8_t)((c->page + 1) % PAGE_COUNT);
+        if (c->page == PAGE_MODE) {
+            /* back to playing: take the faders from where they are now, so
+             * nothing plays or jumps by itself */
+            if (c->pos_known[0]) {
+                glide_seed(&c->glide, c->pos[0]);
+                strum_seed(&c->strum, c->pos[0]);
+            }
+        }
+        show_number(c, c->page == PAGE_MODE ? 0 : c->page, now_ms);
+        return true;
+    case BTN_T2:
+        if (c->mode != MODE_STRUM) {
+            return false;               /* main.c: LED brightness */
+        }
+        arp_next_pattern(&c->arp);
+        arp_stop(&c->arp, &c->voices);
+        if (c->arp.pattern != ARP_OFF) {
+            if (c->pos_known[0]) {
+                arp_set_rate_pos(&c->arp, c->pos[0]);
+            }
+            if (c->strum.degree >= 0) {
+                arp_start(&c->arp, now_ms);
+            }
+        }
+        show_number(c, c->arp.pattern, now_ms);
+        return true;
     case BTN_T3:
         comp_panic(c);
         c->flash_mask  = 0x0F;
         c->flash_until = now_ms + 200u;
         return true;
     default:
-        return false;       /* T2 (brightness) and PLAY are main.c's */
+        return false;
     }
 }
 
 void comp_tick(companion_t *c, uint32_t now_ms)
 {
     voices_tick(&c->voices, now_ms);
+    echo_tick(&c->fx, &c->voices, c->gen.bpm, now_ms);
+    lfo_tick(&c->fx, &c->voices, c->gen.bpm, now_ms);
+    if (c->mode == MODE_STRUM && c->strum.degree >= 0 && c->strum.n > 0) {
+        arp_tick(&c->arp, &c->voices, c->strum.strings, c->strum.n,
+                 c->gen.bpm, now_ms);
+    }
     if (c->mode == MODE_GLIDE) {
         glide_tick(&c->glide, &c->voices, now_ms);
     } else if (c->mode == MODE_GEN) {
@@ -328,8 +427,7 @@ void comp_ext_rt(companion_t *c, uint8_t rt, uint32_t now_ms)
     if (c->mode != MODE_GEN) {
         /* track the clock so GEN starts in step, but never play from here */
         if (rt == 0xF8) {
-            c->gen.ext_seen    = true;
-            c->gen.ext_last_ms = now_ms;
+            gen_track_clock(&c->gen, now_ms);   /* tempo for echo/LFO/arp */
         }
         return;
     }
@@ -346,6 +444,8 @@ void comp_panic(companion_t *c)
         c->strum.n      = 0;
     }
     gen_stop(&c->gen, &c->voices);
+    arp_stop(&c->arp, &c->voices);
+    echo_clear(&c->fx);
     voices_all_off(&c->voices);
     voices_cc(&c->voices, 64, 0);   /* sustain off */
 }
@@ -395,6 +495,11 @@ void comp_leds(const companion_t *c, uint32_t now_ms, bool func_held,
         for (int i = 0; i < 4; i++) {
             track[i] = ((c->flash_mask >> i) & 1u) ? on : false;
         }
+        return;
+    }
+    if (c->page != PAGE_MODE) {
+        /* a knobs page is up: its number pulses slowly on the track row */
+        track[c->page - 1] = ((now_ms / 500u) & 1u) != 0;
         return;
     }
     switch (c->mode) {

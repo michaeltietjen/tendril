@@ -4,6 +4,7 @@
  *   GLIDE  F1 pitch ribbon   F2 GLIDE (CC 5)   F3 CUTOFF (74)  F4 RES (71)
  *   STRUM  F1 strum plate    F2 SPREAD         F3 CUTOFF (74)  F4 RES (71)
  *   GEN    F1 DENSITY        F2 RANGE          F3 RANDOMNESS   F4 REPEAT
+ *   (STRUM with the arpeggiator on: F1 sets the arp rate)
  *
  * The full button map is in README.md. Hardware note: each resistor ladder
  * reads ONE button at a time (PLAY+T1..T4 on one, VOL+/-, FWD/RWD on the
@@ -21,6 +22,8 @@
 #include "glide.h"
 #include "strum.h"
 #include "gen.h"
+#include "fx.h"
+#include "arp.h"
 
 /* Button ids (both ladders). */
 enum {
@@ -30,6 +33,13 @@ enum {
 };
 
 enum { MODE_GLIDE = 0, MODE_STRUM, MODE_GEN, MODE_COUNT };
+
+/* Knobs pages: dot-dot + PLAY steps through them. While a page is up, the
+ * four faders control it instead of the mode; the buttons keep working.
+ *   MACROS  F1-F4 = SHRUB MACRO 1-4 (CC 16-19)
+ *   SOUND   F1 WT POS A (20), F2 WT POS B (21), F3 reverb (91), F4 delay (94)
+ *   FX      F1 echo amount, F2 echo time, F3 LFO depth, F4 LFO rate */
+enum { PAGE_MODE = 0, PAGE_MACROS, PAGE_SOUND, PAGE_FX, PAGE_COUNT };
 
 #define COMP_NUM_FADERS   4
 #define COMP_CC_GLIDE     5
@@ -51,6 +61,9 @@ typedef struct {
     glide_t  glide;
     strum_t  strum;
     gen_t    gen;
+    fx_t     fx;
+    arp_t    arp;
+    uint8_t  page;             /* PAGE_* */
     /* transient LED overlay on the track row */
     uint32_t flash_until;
     uint8_t  flash_mask;       /* bit i = track LED i */

@@ -25,9 +25,11 @@
 #include "midi_usb.h"
 #include "controls.h"
 #include "companion.h"
+#include "anim.h"
 
 #define CONTROL_PERIOD_MS 5
 #define POWER_HOLD_MS     4000   /* long enough to read the settings peek */
+#define POWER_WARN_MS     1500   /* the last part of the hold counts down */
 #define BOOT_SEED_PASSES  10      /* fader reads before the first mode entry */
 
 /* Track 1 + Track 4 read as their own ADC band, ~1325, INSIDE track 4's
@@ -63,6 +65,32 @@ static void quiesce_midi(void)
 	comp_panic(&g_comp);
 	(void)midi_tx_idle(150);
 	midi_trs_release();
+}
+
+static void show_frame(const uint8_t centre[4], const bool track[4])
+{
+	for (int i = 0; i < 4; i++) {
+		board_io_led_set(i, centre[i] == 2 ? 255u :
+				    centre[i] == 1 ? 64u : 0u);
+		board_io_track_led_set(i, track[i]);
+	}
+}
+
+/* Power off: quiet the MIDI, play the wilt, then SYSTEM_OFF. */
+static void power_off(void)
+{
+	uint8_t centre[4];
+	bool    track[4];
+	int64_t t0 = k_uptime_get();
+
+	quiesce_midi();
+	while (anim_off((uint32_t)(k_uptime_get() - t0), centre, track)) {
+		show_frame(centre, track);
+		board_io_feed_wdt();
+		k_msleep(CONTROL_PERIOD_MS);
+	}
+	show_frame(centre, track);
+	board_io_power_off();       /* does not return */
 }
 
 static int debounced_track_button(void)
@@ -182,10 +210,10 @@ static void button_edge(int btn, bool pressed, bool func, uint32_t now)
 	if (pressed && func) {
 		g_consumed[btn] = true;
 		g_combo_used = true;
-		if (btn == BTN_T2) {
+		/* the companion takes the combos it knows (in STRUM, T2 is the
+		 * arpeggiator); an unclaimed dot-dot + T2 is LED brightness */
+		if (!comp_func_combo(&g_comp, btn, now) && btn == BTN_T2) {
 			board_io_led_dim(!board_io_led_is_dim());
-		} else {
-			(void)comp_func_combo(&g_comp, btn, now);
 		}
 		return;
 	}
@@ -202,6 +230,7 @@ int main(void)
 	midi_tx_init();
 	comp_init(&g_comp, out_cb, NULL, NRF_FICR->DEVICEID[0] ^ k_cycle_get_32());
 
+	uint32_t boot_ms    = (uint32_t)k_uptime_get();
 	uint32_t held_since = 0u;
 	bool     func_armed = false;   /* ignore dot-dot until seen released */
 	int      prev_track = -1, prev_vol = -1;
@@ -228,8 +257,7 @@ int main(void)
 				held_since = now ? now : 1u;
 			} else if (!g_combo_used &&
 				   (uint32_t)(now - held_since) >= POWER_HOLD_MS) {
-				quiesce_midi();
-				board_io_power_off();       /* does not return */
+				power_off();                /* does not return */
 			}
 		} else {
 			held_since = 0u;
@@ -304,12 +332,18 @@ int main(void)
 			uint8_t centre[4];
 			bool    track[4];
 
-			comp_leds(&g_comp, now, func, centre, track);
-			for (int i = 0; i < 4; i++) {
-				board_io_led_set(i, centre[i] == 2 ? 255u :
-						    centre[i] == 1 ? 64u : 0u);
-				board_io_track_led_set(i, track[i]);
+			uint32_t held = func ? (uint32_t)(now - held_since) : 0u;
+
+			if (anim_boot(now - boot_ms, centre, track)) {
+				/* power-on grow, over the top of everything */
+			} else if (func && !g_combo_used &&
+				   held >= POWER_HOLD_MS - POWER_WARN_MS) {
+				anim_countdown(held - (POWER_HOLD_MS - POWER_WARN_MS),
+					       POWER_WARN_MS, centre, track);
+			} else {
+				comp_leds(&g_comp, now, func, centre, track);
 			}
+			show_frame(centre, track);
 		}
 
 		k_msleep(CONTROL_PERIOD_MS);

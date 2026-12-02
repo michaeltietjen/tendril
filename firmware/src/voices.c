@@ -17,6 +17,8 @@ void voices_init(voices_t *vs, uint8_t channel, uint8_t cap,
     vs->seq     = 0;
     vs->out     = out;
     vs->ctx     = ctx;
+    vs->hook    = 0;
+    vs->hctx    = 0;
 }
 
 static voice_t *find(voices_t *vs, uint8_t note)
@@ -79,6 +81,49 @@ void voices_on(voices_t *vs, uint8_t note, uint8_t vel, uint8_t owner,
     slot->timed  = dur_ms > 0;
     slot->off_at = now_ms + dur_ms;
     vs->out((uint8_t)(0x90u | vs->channel), note, vel, vs->ctx);
+    if (vs->hook) {
+        vs->hook(vs->hctx, note, vel, owner, now_ms);
+    }
+}
+
+bool voices_on_soft(voices_t *vs, uint8_t note, uint8_t vel, uint8_t owner,
+                    uint32_t now_ms, uint32_t dur_ms)
+{
+    voice_t *same = find(vs, note & 0x7Fu);
+
+    if (same && same->owner != owner) {
+        /* The note is already sounding (a held strum string, say). MIDI can't
+         * stack it, so re-pluck it in place: Off then On at the new velocity,
+         * keeping its owner and timing, so it still ends when its owner says.
+         * Glide and auditions are never touched. */
+        if (same->owner == OWN_GLIDE || same->owner == OWN_PREVIEW) {
+            return false;
+        }
+        if (vel == 0) {
+            vel = 1;
+        }
+        vs->out((uint8_t)(0x80u | vs->channel), same->note, 0, vs->ctx);
+        vs->out((uint8_t)(0x90u | vs->channel), same->note, vel > 127 ? 127 : vel,
+                vs->ctx);
+        (void)now_ms;
+        (void)dur_ms;
+        return true;
+    }
+    if (!same && voices_count(vs) >= vs->cap) {
+        voice_t *old = 0;
+        for (int i = 0; i < VOICES_MAX; i++) {
+            if (vs->v[i].active && vs->v[i].owner == owner &&
+                (!old || (int32_t)(vs->v[i].seq - old->seq) < 0)) {
+                old = &vs->v[i];
+            }
+        }
+        if (!old) {
+            return false;
+        }
+        send_off(vs, old);
+    }
+    voices_on(vs, note, vel, owner, now_ms, dur_ms);
+    return true;
 }
 
 void voices_off(voices_t *vs, uint8_t note)

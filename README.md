@@ -15,10 +15,12 @@ MIDI goes out of the SP-1's **3.5 mm TRS jack** (the main path to the FM-1)
 and **USB MIDI** at the same time, on **channel 1**. SHRUB listens OMNI, so
 the channel doesn't matter.
 
-> **Status: built and host-tested, NOT yet run on an SP-1.** The `.bin`
-> compiles and links for the SP-1 bootloader, and the musical logic passes
-> 71 unit tests on a computer. Nobody has flashed it to hardware yet. See
-> [What is untested](#what-is-untested) before you flash.
+> **Status: early hardware testing.** The first build has been flashed to
+> one SP-1. It boots, enumerates over USB, and GLIDE was confirmed sending
+> correct legato notes and CCs 5/74/71 over USB MIDI. TRS into the FM-1 is
+> not working yet, and STRUM, GEN and the newer features (knobs pages,
+> echo, LFO, arpeggiator) are host-tested only: 102 unit tests on a computer.
+> See [What is untested](#what-is-untested).
 >
 > The SP-1 is an unreleased TE device. This is unofficial community
 > firmware, not affiliated with Teenage Engineering, Xfer or M-VAVE.
@@ -67,8 +69,10 @@ case. F1–F4 are the faders from left to right.
    •• + FWD / RWD   next / previous mode   (GLIDE → STRUM → GEN → …)
    •• + VOL+ / VOL– root up / down a semitone (plays the new root briefly)
    •• + T4 / T1     next / previous scale
+   •• + PLAY        knobs page: MACROS → SOUND → FX → back to playing
    •• + T3          panic: all notes off (CC 123) + sustain off, stops GEN
-   •• + T2          LED brightness (dim / full)
+   •• + T2          STRUM: arpeggiator off → up → down → up-down → random
+                    other modes: LED brightness (dim / full)
    T1 + T4 (hold ~1.2 s)  reboot into the bootloader (for flashing)
 ```
 
@@ -78,6 +82,43 @@ time**. Group 1 is PLAY + T1–T4; group 2 is VOL± + FWD/RWD. You *can* hold a
 chord on T1–T4 and press a side button. You *can't* hold two track buttons
 together.
 
+### Knobs pages (•• + PLAY, any mode)
+
+Each press of **•• + PLAY** moves the four faders to the next page. The
+buttons keep doing their mode jobs. While a page is up its number pulses
+slowly on the track LEDs (1, 2 or 3); a fourth press returns the faders to
+playing.
+
+| Page | F1 | F2 | F3 | F4 |
+|---|---|---|---|---|
+| 1 MACROS | SHRUB Macro 1 (CC 16) | Macro 2 (CC 17) | Macro 3 (CC 18) | Macro 4 (CC 19) |
+| 2 SOUND | Wavetable pos A (CC 20) | Wavetable pos B (CC 21) | Reverb mix (CC 91) | Delay mix (CC 94) |
+| 3 FX | Echo amount | Echo time | LFO depth | LFO rate |
+
+- **How knob CCs behave**: a fader sends its new value as soon as you move
+  it. There's no pickup, so the SHRUB setting jumps to where the fader is.
+- **Returning to playing**: the ribbon and strum plate take the faders from
+  where they now sit, so nothing plays by itself.
+- **Echo amount**: all the way down is off. Raising it gives 1 → 4 repeats,
+  and each repeat keeps more of the volume (50% → 80%).
+- **Echo time**: 1/16, 1/8 triplet, 1/8, dotted 1/8 or 1/4, at the shared
+  tempo.
+- **What gets echoed**: STRUM, GEN and arp notes. GLIDE is never echoed (it
+  would smear the slides).
+- **Echoes never cut a note you're holding.** A held strum string is
+  re-plucked quieter, in place.
+- **LFO depth**: all the way down is off. Raising it swings SHRUB's cutoff
+  (CC 74) up to ±63 around your cutoff fader (F3 in GLIDE and STRUM). Turning
+  it off puts the cutoff back where the fader is.
+- **LFO rate**: one cycle per 4 bars, 2 bars, 1 bar, ½ bar, 1 beat or ½ beat.
+- **Mode changes and panic** clear any echoes still waiting.
+
+### Shared tempo
+
+GEN's tempo (tap it with VOL+ in GEN, default 100 BPM) also drives the
+echo, the LFO and the arpeggiator. If MIDI clock arrives over USB, the
+tempo follows it in every mode.
+
 ### Shared settings
 
 - **Root**: C at power-on. Change it with •• + VOL+/VOL–; every change plays
@@ -86,8 +127,12 @@ together.
   Dorian, Mixolydian, Lydian, Harmonic minor, Major pentatonic, Minor
   pentatonic. In the pentatonic scales the chords come from the parent
   scale (major or minor), so you still get seven real chords.
-- **Chord quality**: triad, 7th, sus4 or add9. STRUM's VOL+ cycles it, and
-  GEN's chord mode uses it too.
+- **Chord quality**: triad, 7th, sus4, add9 or open. STRUM's VOL+ cycles it,
+  and GEN's chord mode uses it too. **Open** is a wide, guitar-style voicing:
+  root, 5th, octave, then the 3rd above that (C open = C G C E). In STRUM
+  the strings stay in pitch order across every spread; in GEN the chord
+  moves as a block, so it keeps its open shape instead of being folded
+  shut.
 
 Settings live in RAM and reset to **C major, triads, GLIDE** at every power-on.
 
@@ -125,7 +170,15 @@ Settings live in RAM and reset to **C major, triads, GLIDE** at every power-on.
   notes. **PLAY = LATCH** keeps the chord selected after you let go, so you
   can tap a chord and strum with one hand. Notes then ring until the next
   chord, or until you turn LATCH off.
-- **VOL+** cycles the chord quality. The track LEDs briefly show 1–4.
+- **VOL+** cycles the chord quality: triad, 7th, sus4, add9, open. The
+  track LEDs briefly show 1–4, and open shows as LED 1 blinking.
+- **Arpeggiator (•• + T2)**: cycles off → up → down → up-down → random. The
+  track LEDs flash the pattern number (1–4; dark = off).
+  - While a chord is held, or latched, the arp plays its strings at the
+    shared tempo, accenting the first note of each cycle.
+  - **F1 becomes the arp speed**: 1/4, 1/8, 1/8 triplet, 1/16, 1/16 triplet
+    or 1/32. F2 still sets the spread (how many octaves it climbs).
+  - Releasing the chord stops it, unless LATCH is on.
 - **Polyphony**: capped at 8 voices, SHRUB's limit. A 9th note releases the
   oldest one first.
 - **F3 / F4** send CUTOFF / RESONANCE.
@@ -180,7 +233,11 @@ Settings live in RAM and reset to **C major, triads, GLIDE** at every power-on.
 | Track LEDs, STRUM | Chord: I–IV solid on LEDs 1–4; V/vi/vii° blinking on LEDs 1–3 |
 | Track LEDs, GEN | Running: loop position (blinks when FROZEN). Stopped: loop length (LED 1/2/3) + FREEZE on LED 4 |
 | While •• is held | Track LEDs = scale number (1–4 solid, 5–8 blinking on LEDs 1–4); side column = root in binary (bottom LED = 1, C = all off, B = 1011) |
-| After a change | Track LEDs briefly show the new value (range, quality, loop, rate, octave) |
+| After a change | Track LEDs briefly show the new value (range, quality, loop, rate, octave, arp pattern, knobs page) |
+| Knobs page up | Track LED 1, 2 or 3 pulses slowly (MACROS, SOUND, FX) |
+| Power on | A tendril grows: a light climbs the side column from the bottom, the track LEDs open from the middle out, then everything fades into the mode display (about 1 s; the controls already work) |
+| Holding •• alone | After 2.5 s the track LEDs count down right to left while the side column pulses; let go to cancel |
+| Power off | The reverse: the track LEDs fold inward, then the side column drains to the bottom LED, which fades last |
 
 ---
 
@@ -225,9 +282,8 @@ built on feldd.
   its glide slides between legato notes in poly mode, or only in a mono or
   legato voice mode, isn't documented. If GLIDE re-triggers instead of
   sliding, look for a mono/legato setting in SHRUB.
-- **Other CCs**: SHRUB also responds to CC 16–19 (MACRO 1–4), 20/21
-  (WT POS A/B), 91 (reverb) and 94 (delay). This firmware doesn't send
-  them. They're one-line additions in `companion.c` if you want them.
+- **Other CCs**: SHRUB's macros (CC 16–19), wavetable positions (20/21),
+  reverb (91) and delay (94) are on the knobs pages (•• + PLAY).
 
 ---
 
@@ -282,7 +338,8 @@ There is no reset pin, so read this **before** flashing:
     wedging it.
   - SYSTEM_OFF is the only power-down path. The TRS ring current source is
     switched off first.
-- **Power off**: hold **••** alone for 4 s. Holding •• for a combo never
+- **Power off**: hold **••** alone for 4 s. From 2.5 s the track LEDs count
+  down; let go before they run out to cancel. Holding •• for a combo never
   powers off.
 
 ---
@@ -291,7 +348,8 @@ There is no reset pin, so read this **before** flashing:
 
 Everything below was **checked only in software**. Nothing has run on an SP-1.
 
-- **The whole firmware on real hardware.** It builds cleanly (61 KB, linked
+- **Most of the firmware on real hardware.** Only boot, USB enumeration
+  and GLIDE over USB MIDI have been seen working. It builds cleanly (63 KB, linked
   at 0x00020000) for sp1-remote's `stem_player` board definition. The board
   bring-up, ladder decode, LED driver, TRS driver and recovery paths are
   sp1-remote's code, which *is* hardware-proven, but not in this
@@ -308,6 +366,12 @@ Everything below was **checked only in software**. Nothing has run on an SP-1.
     follow sp1-remote's and feldd's bench-confirmed order).
 - **USB MIDI clock-in** (GEN following a host's clock) and USB MIDI note
   output. sp1-remote's USB MIDI has only ever *sent* CCs.
+- **The new features on hardware**: the knobs pages, echo, LFO and
+  arpeggiator are host-tested only. How SHRUB responds to a stream of
+  CC 74 from the LFO (zipper noise or smooth) is unknown.
+- **The light shows and the open chord** are host-tested only. The
+  animations rely on the three LED levels (off, dim "ghost", on); with
+  brightness on dim the ghost level may be hard to see.
 - **Generative timing**: the control loop runs every 5 ms, so internal-tempo
   steps can jitter by up to ~5 ms.
 - **Power-off and charging behaviour**: inherited unchanged from
@@ -319,7 +383,9 @@ What *is* verified:
   note-off bookkeeping, glide legato order and anti-chatter, strum direction
   and latching, GEN density/range/randomness/REPEAT/FREEZE, internal and
   external clock, tap tempo, mode switching (CC 123 on every change), panic,
-  and LED patterns.
+  LED patterns, the knobs pages, echo timing/feedback/voice safety, the LFO
+  range and rate-limit, all four arp patterns, and tempo following from
+  USB clock.
 - The firmware builds without warnings, and the vector table sits at
   0x00020000.
 
@@ -346,6 +412,7 @@ whitespace.
 |---|---|
 | `firmware/src/companion.c` | Modes, button and fader routing, LEDs (pure) |
 | `firmware/src/glide.c`, `strum.c`, `gen.c` | The three engines (pure) |
+| `firmware/src/fx.c`, `arp.c` | MIDI echo + cutoff LFO, and the STRUM arpeggiator (pure) |
 | `firmware/src/music.c` | Scales, quantiser, diatonic chords, hysteresis zones (pure) |
 | `firmware/src/voices.c` | 8-voice cap, stealing, timed note-offs, all-notes-off (pure) |
 | `firmware/src/midiq.c`, `midi_tx.c` | Ordered TX queue (CC-coalescing only) and drain thread |

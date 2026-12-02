@@ -55,6 +55,8 @@ typedef struct {
     uint32_t ext_last_ms;
     bool     ext_seen;
     uint8_t  ext_ticks;         /* clock ticks since the last step */
+    uint8_t  beat_ticks;        /* clock ticks counted toward a tempo estimate */
+    uint32_t beat_t0;
     uint8_t  chord[GEN_CHORD_MAX];
     uint8_t  chord_n;
     uint8_t  centre;            /* chord voicing centre (MIDI note), 0 = unset */
@@ -85,6 +87,12 @@ void gen_ext_rt(gen_t *g, voices_t *vs, uint8_t rt, int root_pc, int scale,
                 int quality, uint32_t now_ms);
 
 bool gen_ext_active(const gen_t *g, uint32_t now_ms);
+
+/* Note one incoming MIDI clock tick: marks external clock present and, every
+ * quarter note (24 ticks), re-measures the tempo into g->bpm, so the echo,
+ * LFO and arpeggiator follow an external clock too. Called for every tick
+ * in every mode. */
+void gen_track_clock(gen_t *g, uint32_t now_ms);
 uint32_t gen_step_ms(const gen_t *g);
 uint8_t  gen_step_ticks(const gen_t *g);
 
