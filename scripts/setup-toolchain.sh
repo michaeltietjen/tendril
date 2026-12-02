@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time toolchain setup for sp1-glide-strum (macOS, Apple Silicon or Intel).
+# One-time toolchain setup for Tendril (macOS, Apple Silicon or Intel).
 #
 # Installs the smallest toolchain that builds this firmware:
 #   - Homebrew: cmake ninja dtc gperf (host tools)

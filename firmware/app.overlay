@@ -22,7 +22,7 @@
 		status = "okay";
 		#address-cells = <1>;
 		#size-cells = <1>;
-		label = "SP-1 Glide Strum";
+		label = "Tendril";
 
 		midi_group@0 {
 			reg = <0 1>;

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20.0)
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
-project(sp1-glide-strum)
+project(tendril)
 
 # Provides sample_usbd_init_device() and friends. Required: with
 # CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT=n nothing brings USB up on its

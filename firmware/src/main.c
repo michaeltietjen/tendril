@@ -1,4 +1,4 @@
-/* sp1-glide-strum: the SP-1 as a companion controller for SHRUB on the
+/* Tendril: the SP-1 as a companion controller for SHRUB on the
  * M-VAVE FM-1. Glide slides, a chord strummer and a generative mode, out the
  * 3.5 mm TRS MIDI jack and USB MIDI.
  *

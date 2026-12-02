@@ -1,4 +1,4 @@
-# sp1-glide-strum
+# Tendril
 
 Custom firmware that turns a Teenage Engineering **SP-1** into a one-cable,
 computer-free companion for **SHRUB** (Xfer) running on an **M-VAVE FM-1**.
@@ -236,7 +236,7 @@ built on feldd.
 You'll use the **firmware utility** at [solderless.engineering](https://solderless.engineering)
 in **Chrome or Edge** (WebSerial; Safari won't work).
 
-1. Get `dist/sp1_glide_strum.bin` from this repo, or build it (below). Check
+1. Get `dist/tendril.bin` from this repo, or build it (below). Check
    its size and SHA-256 against the build output you were given.
 2. **Enter the bootloader**:
    1. Power the SP-1 off.
@@ -246,7 +246,7 @@ in **Chrome or Edge** (WebSerial; Safari won't work).
 3. On the Solderless page, open **firmware utility**, then choose file →
    connect → flash.
 4. The SP-1 reboots into this firmware. The USB device shows up as
-   **"SP-1 Glide Strum"**: a USB MIDI port plus a serial console.
+   **"Tendril"**: a USB MIDI port plus a serial console.
 
 Two things that look like failure but aren't (from sp1-remote's flashing
 drill):
@@ -333,7 +333,7 @@ Connect SDK.
 
 ```sh
 scripts/setup-toolchain.sh     # one time, ~3 GB: Homebrew tools, ~/zephyrproject, ~/zephyr-sdk-0.17.4
-scripts/build.sh               # -> dist/sp1_glide_strum.bin (checks the 0x20000 link address)
+scripts/build.sh               # -> dist/tendril.bin (checks the 0x20000 link address)
 make -C tests/host test        # host unit tests, plain cc
 ```
 
