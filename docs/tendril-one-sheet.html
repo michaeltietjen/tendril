@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tendril One Sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a quick-start card you keep next to the instrument
+   IDEA the printed overlay card that ships with a small synth: control map first, then three recipes
+   PICTURE the SP-1 panel drawn as a control map whose labels change with the chosen mode
+   COLOUR white ground, deep vine green ink, one colour per mode (glide blue, strum amber, gen magenta)
+   TYPE Archivo wide 800 for names, Inter for text
+   LAYOUT laptop: panel map wide on top, three mode columns beneath, global strip last; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1712);--ink:light-dark(#11261b,#e6efe8);--mut:light-dark(#4d5f55,#a3b4aa);--rule:light-dark(#d6e0da,#2a3a31);--panel:light-dark(#eef3ef,#18241d);--dev:light-dark(#dfe5e1,#24322a);--glide:light-dark(#1d6fd6,#5ea2ff);--strum:light-dark(#c47a00,#ffb43d);--gen:light-dark(#b8326d,#ff6fae);--vine:light-dark(#2f7d4a,#62c287)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px);text-wrap:balance}
+h2{font-size:24px}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:6px 0}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px}
+.top p{color:var(--mut);max-width:44ch}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{font:700 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--c);background:transparent;color:var(--ink);cursor:pointer}
+.tab[aria-pressed=true]{background:var(--c);color:var(--bg)}
+.tab:focus-visible{outline:3px solid var(--vine);outline-offset:2px}
+/* the panel map */
+.dev{margin-top:20px;background:var(--dev);border-radius:28px;padding:clamp(16px,3vw,32px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(12px,2.5vw,32px);align-items:stretch;border:1px solid var(--rule)}
+.side{display:flex;flex-direction:column;justify-content:center;gap:10px}
+.led{width:14px;height:14px;border-radius:50%;background:var(--rule);margin:0 auto}
+.led.on{background:var(--m);box-shadow:0 0 0 4px color-mix(in srgb,var(--m) 25%,transparent)}
+.sidecap{font-size:13px;color:var(--mut);text-align:center;max-width:7em}
+.faders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,2vw,24px)}
+.fd{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.fd b{font:800 14px Archivo,sans-serif;font-stretch:112%;color:var(--mut)}
+.slot{position:relative;width:12px;height:clamp(120px,18vw,170px);border-radius:6px;background:color-mix(in srgb,var(--ink) 18%,var(--dev))}
+.cap{position:absolute;left:50%;width:46px;height:22px;margin-left:-23px;border-radius:6px;background:var(--m);transition:top .4s ease}
+.fd span{font-weight:700;font-size:15px;line-height:1.2}
+.fd small{display:block;font-size:13px;color:var(--mut);font-weight:400}
+.btncol{display:flex;flex-direction:column;justify-content:center;gap:8px}
+.btn{display:flex;align-items:center;gap:10px;font-size:14px}
+.key{flex:none;display:inline-grid;place-items:center;min-width:52px;height:30px;padding:0 8px;border-radius:15px;background:var(--bg);border:1px solid var(--rule);font:800 12px Archivo,sans-serif;font-stretch:112%}
+.trow{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.5vw,16px)}
+.tb{text-align:center;font-size:14px;line-height:1.25}
+.tb .key{margin-bottom:6px}
+.tb .tl{width:10px;height:10px;border-radius:50%;background:var(--rule);margin:0 auto 6px}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+/* mode columns */
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.5vw,32px)}
+.mode{border-top:6px solid var(--m);padding-top:14px}
+.mode h2{color:var(--m)}
+.mode .how{font-size:14px;color:var(--mut);margin-top:4px}
+ol{margin:8px 0 0;padding-left:1.3em}
+ol li{margin:6px 0}
+ol li::marker{font-weight:700;color:var(--m)}
+.map{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.map td{padding:5px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.map td:first-child{width:5.6em;padding-right:8px}
+.watch{background:color-mix(in srgb,var(--m) 12%,var(--bg));border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+.global{background:var(--panel)}
+.gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px 28px;margin-top:12px}
+.gl div{display:flex;gap:10px;align-items:baseline;font-size:15px}
+.gl .key{min-width:96px}
+.foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:16px 32px;margin-top:20px;font-size:14px}
+.foot h3{margin-top:0}
+@media(max-width:900px){.modes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.dev{grid-template-columns:minmax(0,1fr);border-radius:20px}.side{flex-direction:row;justify-content:flex-start;align-items:center}.led{margin:0}.sidecap{text-align:left;max-width:none}.btncol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.trow{grid-template-columns:repeat(5,minmax(0,1fr))}.cap{width:36px;margin-left:-18px}.fd span{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.cap{transition:none}}
+@media print{.tabs{display:none}.band{padding:14px 18px}body{font-size:12px}.dev{break-inside:avoid}.mode{break-inside:avoid}}
+</style>
+</head>
+<body>
+<section class="band">
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Tendril on the SP-1</h1>
+      <p>Three ways to play SHRUB from the SP-1. Pick a mode to relabel the map.</p>
+    </div>
+    <div class="tabs" role="group" aria-label="Mode">
+      <button class="tab" id="t-glide" style="--c:var(--glide)" data-m="glide">Glide</button>
+      <button class="tab" id="t-strum" style="--c:var(--strum)" data-m="strum">Strum</button>
+      <button class="tab" id="t-gen" style="--c:var(--gen)" data-m="gen">Gen</button>
+    </div>
+  </div>
+
+  <div class="dev" id="dev" aria-label="SP-1 control map">
+    <div class="side">
+      <div class="led" data-i="0"></div><div class="led" data-i="1"></div><div class="led" data-i="2"></div><div class="led" data-i="3"></div>
+      <div class="sidecap" id="sidecap"></div>
+    </div>
+    <div class="faders" id="faders"></div>
+    <div class="btncol" id="btncol"></div>
+    <div class="trow" id="trow"></div>
+  </div>
+  <p class="note">A map of the controls, not to scale. F = fader (slider), T = track button. Only one button per row reads at a time: T1–T4 and PLAY share one row, VOL± and FWD/RWD the other.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap modes">
+  <div class="mode" style="--m:var(--glide)">
+    <h2>Glide</h2>
+    <p class="how">A fader becomes a pitch ribbon. SHRUB swoops between in-key notes.</p>
+    <h3>First 30 seconds</h3>
+    <ol>
+      <li>Tendril starts in Glide. Check: the top side LED is lit.</li>
+      <li>Push F2 about halfway: that's how long each swoop takes.</li>
+      <li>Slide F1 slowly up and down. Each stop is a note of the scale.</li>
+      <li>Let go: the note fades after about a second.</li>
+      <li>Press PLAY to hold a drone; press again to release it.</li>
+    </ol>
+    <h3>Controls</h3>
+    <table class="map">
+      <tr><td>T1–T4</td><td>Ribbon covers 1, 2, 3 or 4 octaves</td></tr>
+      <tr><td>VOL– / +</td><td>Move the ribbon down or up an octave</td></tr>
+      <tr><td>FWD</td><td>Re-strike the current note</td></tr>
+      <tr><td>F3 / F4</td><td>Cutoff / resonance</td></tr>
+    </table>
+    <div class="watch">If notes re-trigger instead of sliding, set SHRUB to a mono or legato voice mode and raise F2.</div>
+  </div>
+
+  <div class="mode" style="--m:var(--strum)">
+    <h2>Strum</h2>
+    <p class="how">Buttons choose a chord; F1 strums it like an autoharp.</p>
+    <h3>First 30 seconds</h3>
+    <ol>
+      <li>Hold •• and tap FWD once. Check: the second side LED is lit.</li>
+      <li>Park F1 at the bottom.</li>
+      <li>Press and keep holding T1. Its LED lights: that's the I chord.</li>
+      <li>Still holding T1, slide F1 up for a low-to-high strum, down for high-to-low. Faster is louder.</li>
+      <li>Let go of T1 and the chord stops. For one-hand playing, press PLAY first (latch): then just tap a chord.</li>
+    </ol>
+    <h3>Controls</h3>
+    <table class="map">
+      <tr><td>T1 T2 T3 T4</td><td>Chords I ii iii IV</td></tr>
+      <tr><td>RWD VOL– FWD</td><td>Chords V vi vii°</td></tr>
+      <tr><td>VOL+</td><td>Chord colour: triad → 7th → sus4 → add9</td></tr>
+      <tr><td>F2</td><td>Spread: strings over 1–4 octaves</td></tr>
+      <tr><td>F3 / F4</td><td>Cutoff / resonance</td></tr>
+    </table>
+    <div class="watch">Silent? You must be holding a chord button, or have latch on (bottom side LED).</div>
+  </div>
+
+  <div class="mode" style="--m:var(--gen)">
+    <h2>Gen</h2>
+    <p class="how">Tendril invents in-key melodies or chord changes. You steer.</p>
+    <h3>First 30 seconds</h3>
+    <ol>
+      <li>Hold •• and tap RWD once from Glide. Check: the third side LED is lit.</li>
+      <li>Set F1 ¾ up, F2 ⅓ up, F3 half, F4 all the way down.</li>
+      <li>Press PLAY. The bottom side LED blinks with each note.</li>
+      <li>Raise F4 slowly: the melody starts repeating, then locks.</li>
+      <li>Tap VOL+ on the beat to set the tempo. Press PLAY to stop.</li>
+    </ol>
+    <h3>Controls</h3>
+    <table class="map">
+      <tr><td>T1 T2 T3</td><td>Loop length 4, 8 or 16 steps</td></tr>
+      <tr><td>T4</td><td>Freeze the loop as it is</td></tr>
+      <tr><td>VOL–</td><td>Melody ⇄ chord changes</td></tr>
+      <tr><td>FWD / RWD</td><td>Faster / slower steps</td></tr>
+      <tr><td>VOL+</td><td>Tap tempo (default 100 BPM)</td></tr>
+    </table>
+    <div class="watch">F4 repeat: down = always new, middle = slowly changing, top = locked loop.</div>
+  </div>
+</div>
+</section>
+
+<section class="band global">
+<div class="wrap">
+  <h2>Hold •• for settings (any mode)</h2>
+  <div class="gl">
+    <div><span class="key">•• + FWD/RWD</span>Next / previous mode</div>
+    <div><span class="key">•• + VOL+/–</span>Key up / down a semitone (plays the new root)</div>
+    <div><span class="key">•• + T4 / T1</span>Next / previous scale</div>
+    <div><span class="key">•• + T3</span>Panic: all notes off</div>
+    <div><span class="key">•• + T2</span>LED brightness</div>
+    <div><span class="key">•• held alone</span>Shows scale on track LEDs, key on side LEDs; 4 s powers off</div>
+  </div>
+  <div class="foot">
+    <div><h3>Connect</h3>TRS-to-TRS stereo cable from the SP-1 jack to the FM-1's MIDI IN. MIDI channel 1; SHRUB on Omni. USB to a computer sends the same notes.</div>
+    <div><h3>Scales (•• + T4)</h3>1 Major · 2 Minor · 3 Dorian · 4 Mixolydian · 5 Lydian · 6 Harmonic minor · 7 Major pentatonic · 8 Minor pentatonic. Starts in C major at power-on.</div>
+    <div><h3>Flash or rescue</h3>Hold T1 + T4 for about a second to reach the bootloader, or hold them while plugging in. Flash at solderless.engineering in Chrome.</div>
+  </div>
+</div>
+</section>
+
+<script>
+{
+const MODES = {
+  glide: { i:0, c:'--glide', side:'Glide: top LED. Bottom LED = hold.',
+    f:[['Pitch ribbon','slide to play'],['Glide time','CC 5'],['Cutoff','CC 74'],['Resonance','CC 71']], pos:[.35,.55,.4,.7],
+    t:['Range 1','Range 2','Range 3','Range 4','Hold'],
+    b:[['VOL+','Octave up'],['VOL–','Octave down'],['FWD','Re-strike'],['RWD','—']] },
+  strum: { i:1, c:'--strum', side:'Strum: 2nd LED. Bottom LED = latch.',
+    f:[['Strum','sweep across'],['Spread','1–4 octaves'],['Cutoff','CC 74'],['Resonance','CC 71']], pos:[.85,.5,.4,.7],
+    t:['I','ii','iii','IV','Latch'],
+    b:[['VOL+','Chord colour'],['VOL–','vi chord'],['FWD','vii° chord'],['RWD','V chord']] },
+  gen: { i:2, c:'--gen', side:'Gen: 3rd LED. Bottom LED = running.',
+    f:[['Density','how many notes'],['Range','how wide'],['Randomness','smooth → wild'],['Repeat','new → locked']], pos:[.25,.65,.5,.9],
+    t:['Loop 4','Loop 8','Loop 16','Freeze','Run / stop'],
+    b:[['VOL+','Tap tempo'],['VOL–','Melody / chords'],['FWD','Faster'],['RWD','Slower']] }
+};
+const dev = document.getElementById('dev');
+const fEl = document.getElementById('faders');
+const bEl = document.getElementById('btncol');
+const tEl = document.getElementById('trow');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+fEl.innerHTML = [0,1,2,3].map(i => `<div class="fd"><b>F${i+1}</b><div class="slot"><div class="cap" id="cap${i}"></div></div><span id="fl${i}"></span></div>`).join('');
+tEl.innerHTML = ['T1','T2','T3','T4','PLAY'].map((k,i) => `<div class="tb">${i<4?'<div class="tl" id="tl'+i+'"></div>':'<div class="tl" style="visibility:hidden"></div>'}<span class="key">${k}</span><div id="tt${i}"></div></div>`).join('');
+const show = name => {
+  const m = MODES[name];
+  dev.style.setProperty('--m', `var(${m.c})`);
+  m.f.forEach((f,i) => {
+    document.getElementById('fl'+i).innerHTML = `${esc(f[0])}<small>${esc(f[1])}</small>`;
+    const slot = document.getElementById('cap'+i).parentElement;
+    document.getElementById('cap'+i).style.top = `calc(${(1-m.pos[i])*100}% - ${(1-m.pos[i])*22}px)`;
+    slot.setAttribute('aria-label', f[0]);
+  });
+  m.t.forEach((t,i) => { document.getElementById('tt'+i).textContent = t; });
+  bEl.innerHTML = m.b.map(b => `<div class="btn"><span class="key">${esc(b[0])}</span>${esc(b[1])}</div>`).join('');
+  document.querySelectorAll('.led').forEach(l => l.classList.toggle('on', +l.dataset.i === m.i));
+  document.getElementById('sidecap').textContent = m.side;
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === name));
+  try { localStorage.setItem('tendril-mode', name); } catch (e) {}
+};
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => show(b.dataset.m)));
+let start = 'glide';
+try { start = localStorage.getItem('tendril-mode') || 'glide'; } catch (e) {}
+show(MODES[start] ? start : 'glide');
+}
+</script>
+</body>
+</html>
